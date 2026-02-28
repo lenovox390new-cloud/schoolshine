@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>School Shine - Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.4s ease-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c7c7c7; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8; 
+        }
+        .chat-bubble {
+            position: relative;
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .chat-bubble.sent {
+            background-color: #3b82f6;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 2px;
+        }
+        .chat-bubble.received {
+            background-color: #e5e7eb;
+            color: #1f2937;
+            margin-right: auto;
+            border-bottom-left-radius: 2px;
+        }
+        .typing-indicator span {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: #9ca3af;
+            border-radius: 50%;
+            animation: typing 1.4s infinite both;
+            margin: 0 1px;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        .pdf-preview-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+        }
+        .pdf-toolbar {
+            background: #1f2937;
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #374151;
+        }
+        .pdf-viewer-container {
+            flex: 1;
+            overflow: auto;
+            background: #525659;
+            padding: 20px;
+        }
+        .pdf-page {
+            background: white;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .pdf-page canvas {
+            display: block;
+            margin: 0 auto;
+        }
+        .pdf-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: white;
+            font-size: 1.2rem;
+        }
+        .notification-panel {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            width: 350px;
+            max-height: 500px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 50;
+            overflow: hidden;
+            display: none;
+        }
+        .notification-panel.active {
+            display: block;
+        }
+        .quiz-option {
+            transition: all 0.2s;
+        }
+        .quiz-option:hover {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+        .quiz-option.selected {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+        }
+        .leaderboard-tab {
+            transition: all 0.3s;
+        }
+        .leaderboard-tab.active {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-gold { background: linear-gradient(135deg, #ffd700, #ffed4a); color: #92400e; }
+        .badge-silver { background: linear-gradient(135deg, #c0c0c0, #e5e7eb); color: #374151; }
+        .badge-bronze { background: linear-gradient(135deg, #cd7f32, #d97706); color: white; }
+        .progress-bar {
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            transition: width 0.5s ease;
+        }
+        .quiz-card {
+            transition: all 0.3s ease;
+        }
+        .quiz-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .quiz-timer {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="text-gray-800 h-screen overflow-hidden flex flex-col">
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="flex-1 flex items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-800 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-64 h-64 bg-white opacity-10 rounded-full -translate-x-1/2 -translate-y-1/2 blur-3xl"></div>
+        <div class="absolute bottom-0 right-0 w-96 h-96 bg-purple-500 opacity-20 rounded-full translate-x-1/3 translate-y-1/3 blur-3xl"></div>
+
+        <div class="glass-panel p-8 rounded-2xl shadow-2xl w-full max-w-md z-10 fade-in">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-100 text-blue-600 mb-4">
+                    <i class="fas fa-graduation-cap text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-900 tracking-tight">School Shine</h1>
+                <p class="text-gray-500 mt-2">Unified School Management System</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                            <i class="fas fa-user"></i>
+                        </span>
+                        <input type="text" id="username" class="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="Enter username" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                            <i class="fas fa-lock"></i>
+                        </span>
+                        <input type="password" id="password" class="pl-10 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" placeholder="Enter password" required>
+                    </div>
+                </div>
+                
+                <div id="login-error" class="hidden bg-red-50 text-red-600 text-sm p-3 rounded-lg border border-red-100 flex items-center">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span>Invalid credentials. Please try again.</span>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg shadow-lg transform transition hover:-translate-y-0.5 focus:ring-4 focus:ring-blue-300">
+                    Sign In
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center text-xs text-gray-400">
+                <p>Authorized Personnel Only</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application (Hidden by default) -->
+    <div id="app-container" class="hidden h-full flex">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-900 text-white flex flex-col shadow-xl z-20">
+            <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+                <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-school text-white text-sm"></i>
+                </div>
+                <span class="font-bold text-lg tracking-wide">School Shine</span>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4">
+                <!-- Manager Menu -->
+                <div id="manager-menu" class="hidden space-y-1 px-3">
+                    <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-2">Management</p>
+                    <button onclick="switchView('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white bg-slate-800 text-white">
+                        <i class="fas fa-chart-pie w-5"></i> Dashboard
+                    </button>
+                    <button onclick="switchView('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-users w-5"></i> Manage Users
+                    </button>
+                    <button onclick="switchView('classes')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-chalkboard w-5"></i> Manage Classes
+                    </button>
+                    <button onclick="switchView('events')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-calendar-alt w-5"></i> School Events
+                    </button>
+                    <button onclick="switchView('monitoring')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-eye w-5"></i> Chat Monitoring
+                    </button>
+                    <button onclick="switchView('leaderboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-trophy w-5"></i> Leaderboard
+                    </button>
+                </div>
+
+                <!-- Teacher Menu -->
+                <div id="teacher-menu" class="hidden space-y-1 px-3">
+                    <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-2">Academic</p>
+                    <button onclick="switchView('chat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white bg-slate-800 text-white">
+                        <i class="fas fa-comments w-5"></i> Class Chat
+                    </button>
+                    <button onclick="switchView('assignments')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-tasks w-5"></i> Assignments
+                    </button>
+                    <button onclick="switchView('quiz-creator')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-question-circle w-5"></i> Quiz Creator
+                    </button>
+                    <button onclick="switchView('books')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-book w-5"></i> My Books
+                    </button>
+                    <button onclick="switchView('events')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-calendar-alt w-5"></i> School Events
+                    </button>
+                    <button onclick="switchView('leaderboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-trophy w-5"></i> Leaderboard
+                    </button>
+                    <button onclick="switchView('class-info')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-info-circle w-5"></i> Class Info
+                    </button>
+                </div>
+
+                <!-- Student Menu -->
+                <div id="student-menu" class="hidden space-y-1 px-3">
+                    <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-2">Academic</p>
+                    <button onclick="switchView('chat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white bg-slate-800 text-white">
+                        <i class="fas fa-comments w-5"></i> Class Chat
+                    </button>
+                    <button onclick="switchView('assignments')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-tasks w-5"></i> My Assignments
+                    </button>
+                    <button onclick="switchView('take-quiz')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-clipboard-check w-5"></i> Take Quiz
+                    </button>
+                    <button onclick="switchView('books')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-book w-5"></i> My Books
+                    </button>
+                    <button onclick="switchView('events')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-calendar-alt w-5"></i> School Events
+                    </button>
+                    <button onclick="switchView('leaderboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-trophy w-5"></i> Leaderboard
+                    </button>
+                    <button onclick="switchView('class-info')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-info-circle w-5"></i> Class Info
+                    </button>
+                </div>
+
+                <!-- Parent Menu -->
+                <div id="parent-menu" class="hidden space-y-1 px-3">
+                    <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-2">Parent Portal</p>
+                    <button onclick="switchView('parent-chat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white bg-slate-800 text-white">
+                        <i class="fas fa-comments w-5"></i> Parent Chat
+                    </button>
+                    <button onclick="switchView('teacher-chat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-chalkboard-teacher w-5"></i> Message Teachers
+                    </button>
+                    <button onclick="switchView('assignments')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-tasks w-5"></i> Class Homework
+                    </button>
+                    <button onclick="switchView('events')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-calendar-alt w-5"></i> School Events
+                    </button>
+                    <button onclick="switchView('leaderboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-trophy w-5"></i> Leaderboard
+                    </button>
+                    <button onclick="switchView('class-info')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-300 hover:text-white">
+                        <i class="fas fa-info-circle w-5"></i> Class Info
+                    </button>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-purple-500 flex items-center justify-center text-white font-bold shadow-lg">
+                        <span id="user-initial">M</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="sidebar-name" class="text-sm font-medium text-white truncate">Manager</p>
+                        <p id="sidebar-role" class="text-xs text-slate-400 truncate">Administrator</p>
+                    </div>
+                    <button onclick="logout()" class="text-slate-400 hover:text-white transition-colors">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col bg-gray-50 overflow-hidden relative">
+            
+            <!-- Header -->
+            <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-8 shadow-sm z-10">
+                <h2 id="page-title" class="text-xl font-bold text-gray-800">Dashboard</h2>
+                <div class="flex items-center gap-4 relative">
+                    <div class="text-sm text-gray-500" id="current-date"></div>
+                    <button onclick="toggleNotifications()" class="p-2 text-gray-400 hover:text-gray-600 transition-colors relative">
+                        <i class="fas fa-bell"></i>
+                        <span id="notification-badge" class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full hidden"></span>
+                    </button>
+                    
+                    <!-- Notification Panel -->
+                    <div id="notification-panel" class="notification-panel">
+                        <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800">Notifications</h3>
+                            <button onclick="markAllRead()" class="text-xs text-blue-600 hover:underline">Mark all read</button>
+                        </div>
+                        <div id="notification-list" class="overflow-y-auto max-h-96 p-2 space-y-2">
+                            <!-- Notifications populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Views -->
+            <div class="flex-1 overflow-y-auto p-8 relative">
+                
+                <!-- VIEW: Manager Dashboard -->
+                <div id="view-dashboard" class="view-section space-y-6 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                                <i class="fas fa-user-graduate"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Total Students</p>
+                                <h3 class="text-2xl font-bold text-gray-800" id="stat-students">0</h3>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center text-xl">
+                                <i class="fas fa-chalkboard-teacher"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Total Teachers</p>
+                                <h3 class="text-2xl font-bold text-gray-800" id="stat-teachers">0</h3>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-xl">
+                                <i class="fas fa-user-friends"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Total Parents</p>
+                                <h3 class="text-2xl font-bold text-gray-800" id="stat-parents">0</h3>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xl">
+                                <i class="fas fa-door-open"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Active Classes</p>
+                                <h3 class="text-2xl font-bold text-gray-800" id="stat-classes">0</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800">Recent Activity</h3>
+                            <button class="text-sm text-blue-600 hover:underline">View All</button>
+                        </div>
+                        <div class="p-6">
+                            <ul class="space-y-4" id="activity-log">
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: Manage Users -->
+                <div id="view-users" class="view-section hidden space-y-6 fade-in">
+                    <div class="flex justify-between items-center">
+                        <div class="flex gap-2">
+                            <button onclick="filterUsers('all')" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 focus:ring-2 focus:ring-blue-500">All</button>
+                            <button onclick="filterUsers('teacher')" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 focus:ring-2 focus:ring-blue-500">Teachers</button>
+                            <button onclick="filterUsers('student')" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 focus:ring-2 focus:ring-blue-500">Students</button>
+                            <button onclick="filterUsers('parent')" class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium hover:bg-gray-50 focus:ring-2 focus:ring-blue-500">Parents</button>
+                        </div>
+                        <button onclick="openModal('create-user-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md flex items-center gap-2 transition-transform hover:scale-105">
+                            <i class="fas fa-plus"></i> Create User
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-50 border-b border-gray-200">
+                                <tr>
+                                    <th class="p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th class="p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
+                                    <th class="p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Username</th>
+                                    <th class="p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Class</th>
+                                    <th class="p-4 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-gray-100">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- VIEW: Manage Classes -->
+                <div id="view-classes" class="view-section hidden space-y-6 fade-in">
+                    <div class="flex justify-end">
+                        <button onclick="openModal('create-class-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md flex items-center gap-2 transition-transform hover:scale-105">
+                            <i class="fas fa-plus"></i> Create Class
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="classes-grid">
+                    </div>
+                </div>
+
+                <!-- VIEW: Class Info -->
+                <div id="view-class-info" class="view-section hidden space-y-6 fade-in">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <div id="class-info-content">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                            <h3 class="font-bold text-lg text-gray-800 mb-4">Class Members</h3>
+                            <div id="class-members-list" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                            <h3 class="font-bold text-lg text-gray-800 mb-4">Class Statistics</h3>
+                            <div id="class-stats" class="space-y-3">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: Assignments (Teacher) -->
+                <div id="view-assignments-teacher" class="view-section hidden space-y-6 fade-in">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-2xl font-bold text-gray-800">Homework Management</h3>
+                        <button onclick="openModal('create-homework-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Create Homework
+                        </button>
+                    </div>
+                    
+                    <div id="teacher-homework-list" class="space-y-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: Assignments (Student/Parent) -->
+                <div id="view-assignments-student" class="view-section hidden space-y-6 fade-in">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">My Assignments</h3>
+                    <div id="student-homework-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: Quiz Creator (Teacher) -->
+                <div id="view-quiz-creator" class="view-section hidden space-y-6 fade-in">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-2xl font-bold text-gray-800">Quiz Creator</h3>
+                        <button onclick="openModal('create-quiz-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Create New Quiz
+                        </button>
+                    </div>
+                    
+                    <div id="quiz-list" class="space-y-4">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: Take Quiz (Student) -->
+                <div id="view-take-quiz" class="view-section hidden space-y-6 fade-in">
+                    <div id="quiz-container" class="max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100 p-8">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: Leaderboard -->
+                <div id="view-leaderboard" class="view-section hidden space-y-6 fade-in">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6">Student Leaderboard</h3>
+                    
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="switchLeaderboardTab('daily')" id="tab-daily" class="leaderboard-tab px-6 py-2 rounded-lg font-medium bg-gray-200 text-gray-700">Daily</button>
+                        <button onclick="switchLeaderboardTab('weekly')" id="tab-weekly" class="leaderboard-tab px-6 py-2 rounded-lg font-medium bg-gray-200 text-gray-700">Weekly</button>
+                        <button onclick="switchLeaderboardTab('monthly')" id="tab-monthly" class="leaderboard-tab px-6 py-2 rounded-lg font-medium bg-gray-200 text-gray-700">Monthly</button>
+                        <button onclick="switchLeaderboardTab('semester')" id="tab-semester" class="leaderboard-tab px-6 py-2 rounded-lg font-medium bg-gray-200 text-gray-700">Semester</button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                        <div class="p-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white">
+                            <div class="grid grid-cols-12 gap-4 font-semibold">
+                                <div class="col-span-1 text-center">Rank</div>
+                                <div class="col-span-3">Student</div>
+                                <div class="col-span-2 text-center">Level</div>
+                                <div class="col-span-2 text-center">XP</div>
+                                <div class="col-span-2 text-center">Badges</div>
+                                <div class="col-span-2 text-center">Actions</div>
+                            </div>
+                        </div>
+                        <div id="leaderboard-content" class="divide-y divide-gray-100">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: School Events -->
+                <div id="view-events" class="view-section hidden space-y-6 fade-in">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800">School Events</h3>
+                        <button id="create-event-btn" onclick="openModal('create-event-modal')" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Publish Event
+                        </button>
+                    </div>
+                    
+                    <div id="events-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- VIEW: Chat Monitoring (Manager) -->
+                <div id="view-monitoring" class="view-section hidden h-full flex flex-col fade-in">
+                    <div class="bg-white rounded-t-xl border border-gray-200 p-4 flex justify-between items-center">
+                        <h3 class="font-bold text-gray-800">Live Chat Monitoring</h3>
+                        <div class="flex gap-2">
+                            <button onclick="switchMonitorTab('class')" id="monitor-class-btn" class="px-3 py-1 rounded bg-blue-600 text-white text-sm">Class Chats</button>
+                            <button onclick="switchMonitorTab('parent')" id="monitor-parent-btn" class="px-3 py-1 rounded bg-gray-200 text-gray-700 text-sm">Parent Chats</button>
+                        </div>
+                        <span class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded-full font-bold">LIVE</span>
+                    </div>
+                    <div class="flex-1 bg-gray-900 rounded-b-xl p-6 overflow-y-auto font-mono text-sm text-gray-300 space-y-2 shadow-inner" id="monitor-log">
+                        <div class="text-gray-500 italic">Select a chat to view messages...</div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-4 gap-4">
+                        <div id="monitor-class-list" class="contents">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: Class Chat (User) -->
+                <div id="view-chat" class="view-section hidden h-full flex flex-col fade-in">
+                    <div class="bg-white rounded-t-xl border border-gray-200 p-4 flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <h3 class="font-bold text-gray-800" id="chat-class-name">Class Chat</h3>
+                        </div>
+                        <span class="text-xs text-gray-500" id="chat-participants">12 participants</span>
+                    </div>
+                    <div class="flex-1 bg-slate-50 border-x border-gray-200 p-6 overflow-y-auto flex flex-col" id="chat-messages">
+                    </div>
+                    <div class="bg-white rounded-b-xl border border-gray-200 p-4 shadow-sm">
+                        <form onsubmit="sendMessage(event, 'class')" class="flex gap-3">
+                            <input type="text" id="message-input" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Type your message..." autocomplete="off">
+                            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: Parent Chat -->
+                <div id="view-parent-chat" class="view-section hidden h-full flex flex-col fade-in">
+                    <div class="bg-white rounded-t-xl border border-gray-200 p-4 flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <h3 class="font-bold text-gray-800">Parent Community Chat</h3>
+                        </div>
+                        <span class="text-xs text-gray-500" id="parent-chat-participants">0 parents online</span>
+                    </div>
+                    <div class="flex-1 bg-slate-50 border-x border-gray-200 p-6 overflow-y-auto flex flex-col" id="parent-chat-messages">
+                    </div>
+                    <div class="bg-white rounded-b-xl border border-gray-200 p-4 shadow-sm">
+                        <form onsubmit="sendMessage(event, 'parent')" class="flex gap-3">
+                            <input type="text" id="parent-message-input" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Message other parents..." autocomplete="off">
+                            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: Teacher Chat (Parents) -->
+                <div id="view-teacher-chat" class="view-section hidden h-full flex flex-col fade-in">
+                    <div class="bg-white rounded-t-xl border border-gray-200 p-4 flex justify-between items-center shadow-sm">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <h3 class="font-bold text-gray-800">Message Teachers</h3>
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-slate-50 border-x border-gray-200 p-6 overflow-y-auto flex flex-col" id="teacher-chat-messages">
+                    </div>
+                    <div class="bg-white rounded-b-xl border border-gray-200 p-4 shadow-sm">
+                        <form onsubmit="sendMessage(event, 'teacher')" class="flex gap-3">
+                            <input type="text" id="teacher-message-input" class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Message teachers..." autocomplete="off">
+                            <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: Books -->
+                <div id="view-books" class="view-section hidden fade-in">
+                    <div class="mb-6">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">My Class Books</h3>
+                        <p class="text-gray-600">Access your course materials and PDFs</p>
+                    </div>
+                    <div id="books-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- PDF Preview Modal -->
+    <div id="pdf-preview-modal" class="pdf-preview-modal hidden">
+        <div class="pdf-toolbar">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-file-pdf text-red-400 text-xl"></i>
+                <span id="pdf-title" class="font-semibold">Book Preview</span>
+                <span id="pdf-page-count" class="text-sm text-gray-400 ml-4"></span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="zoomOut()" class="text-gray-300 hover:text-white px-2">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <span id="zoom-level" class="text-sm">100%</span>
+                <button onclick="zoomIn()" class="text-gray-300 hover:text-white px-2">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button onclick="closePdfPreview()" class="text-gray-300 hover:text-white ml-4">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <div class="pdf-viewer-container" id="pdf-viewer-container">
+            <div id="pdf-loading" class="pdf-loading">
+                <i class="fas fa-spinner fa-spin mr-3"></i> Loading PDF...
+            </div>
+            <div id="pdf-pages"></div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- Create User Modal -->
+    <div id="create-user-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 transform transition-all scale-100">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Create New User</h3>
+                <button onclick="closeModal('create-user-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateUser(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" name="fullName" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                        <select name="role" id="new-user-role" onchange="toggleParentFields()" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="student">Student</option>
+                            <option value="teacher">Teacher</option>
+                            <option value="parent">Parent</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Assign to Class</label>
+                        <select name="classId" id="new-user-class" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </select>
+                    </div>
+                </div>
+                <div id="parent-child-field" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Child (Student) Name</label>
+                    <input type="text" name="childName" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter child's name">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+                    <input type="text" name="username" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter username">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="text" name="password" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Enter password">
+                </div>
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('create-user-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Class Modal -->
+    <div id="create-class-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Create New Class</h3>
+                <button onclick="closeModal('create-class-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateClass(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Class Name</label>
+                    <input type="text" name="className" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Subject / Description</label>
+                    <input type="text" name="subject" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                
+                <div class="border-t border-gray-200 pt-4 mt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Class Materials (PDFs) <span class="text-xs text-gray-500">(1-2 PDFs)</span></label>
+                    
+                    <div class="space-y-3">
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-blue-400 transition-colors">
+                            <label class="block text-xs font-medium text-gray-600 mb-2">Book 1 (Required)</label>
+                            <input type="file" name="pdf1" accept=".pdf" required class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                            <input type="text" name="pdf1Name" placeholder="Book Title" required class="mt-2 w-full border border-gray-300 rounded px-3 py-1 text-sm">
+                        </div>
+                        
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-blue-400 transition-colors">
+                            <label class="block text-xs font-medium text-gray-600 mb-2">Book 2 (Optional)</label>
+                            <input type="file" name="pdf2" accept=".pdf" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                            <input type="text" name="pdf2Name" placeholder="Book Title (Optional)" class="mt-2 w-full border border-gray-300 rounded px-3 py-1 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('create-class-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Create Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Homework Modal -->
+    <div id="create-homework-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Create Homework</h3>
+                <button onclick="closeModal('create-homework-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateHomework(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Title</label>
+                    <input type="text" name="title" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Homework title">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea name="description" rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Homework description..."></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+                        <input type="date" name="dueDate" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                        <input type="text" name="subject" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Subject">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Attachments (Images/Videos)</label>
+                    <input type="file" name="attachments" multiple accept="image/*,video/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    <p class="text-xs text-gray-500 mt-1">You can upload multiple images or videos</p>
+                </div>
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('create-homework-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Publish Homework</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Quiz Modal -->
+    <div id="create-quiz-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Create Daily Quiz</h3>
+                <button onclick="closeModal('create-quiz-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateQuiz(event)" id="quiz-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Quiz Title</label>
+                    <input type="text" name="title" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g., Math Quiz - Week 1">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Class</label>
+                    <select name="classId" id="quiz-class-select" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Time Limit (minutes)</label>
+                    <input type="number" name="timeLimit" value="15" min="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                
+                <div class="border-t border-gray-200 pt-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-semibold text-gray-800">Questions</h4>
+                        <button type="button" onclick="addQuestionField()" class="text-sm text-blue-600 hover:underline">
+                            <i class="fas fa-plus"></i> Add Question
+                        </button>
+                    </div>
+                    <div id="questions-container" class="space-y-4">
+                        <!-- Questions added dynamically -->
+                    </div>
+                </div>
+                
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('create-quiz-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Create Quiz</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Event Modal -->
+    <div id="create-event-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Publish School Event</h3>
+                <button onclick="closeModal('create-event-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateEvent(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Title</label>
+                    <input type="text" name="title" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea name="description" rows="3" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                        <input type="date" name="eventDate" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                        <input type="time" name="eventTime" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <input type="text" name="location" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g., School Auditorium">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Event Image</label>
+                    <input type="file" name="eventImage" accept="image/*" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                </div>
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('create-event-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Publish Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rate Student Modal -->
+    <div id="rate-student-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-800">Rate Student</h3>
+                <button onclick="closeModal('rate-student-modal')" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form onsubmit="handleRateStudent(event)" class="space-y-4">
+                <input type="hidden" name="studentId" id="rate-student-id">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Student</label>
+                    <input type="text" id="rate-student-name" readonly class="w-full border border-gray-300 rounded-lg px-3 py-2 bg-gray-50">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Badge</label>
+                    <select name="badge" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="gold">🏆 Gold Badge</option>
+                        <option value="silver">🥈 Silver Badge</option>
+                        <option value="bronze">🥉 Bronze Badge</option>
+                        <option value="star">⭐ Star Performer</option>
+                        <option value="effort">💪 Effort Award</option>
+                        <option value="improvement">📈 Most Improved</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Points to Add</label>
+                    <input type="number" name="points" min="0" max="100" value="10" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Comment</label>
+                    <textarea name="comment" rows="2" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Optional comment..."></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('rate-student-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md">Give Badge</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center border-t-4 border-green-500">
+            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fas fa-check"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">Success!</h3>
+            <p class="text-gray-500 text-sm mb-6" id="success-message">Operation completed successfully.</p>
+            <button onclick="closeModal('success-modal')" class="w-full bg-gray-800 text-white py-2 rounded-lg hover:bg-gray-900">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // Configure PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        // --- DATA PERSISTENCE UTILITIES ---
+        const DB_KEY = 'schoolShineDB';
+        
+        function saveToLocalStorage() {
+            try {
+                // Create a copy of db without currentUser (session-specific)
+                const dataToSave = {
+                    users: db.users,
+                    classes: db.classes,
+                    messages: db.messages,
+                    homework: db.homework,
+                    quizzes: db.quizzes,
+                    events: db.events,
+                    notifications: db.notifications,
+                    leaderboard: db.leaderboard
+                };
+                localStorage.setItem(DB_KEY, JSON.stringify(dataToSave));
+                console.log('Data saved to localStorage');
+            } catch (e) {
+                console.error('Error saving to localStorage:', e);
+                alert('Warning: Could not save data. Storage might be full.');
+            }
+        }
+
+        function loadFromLocalStorage() {
+            try {
+                const saved = localStorage.getItem(DB_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // Merge saved data with default structure
+                    db.users = parsed.users || db.users;
+                    db.classes = parsed.classes || db.classes;
+                    db.messages = parsed.messages || db.messages;
+                    db.homework = parsed.homework || db.homework;
+                    db.quizzes = parsed.quizzes || db.quizzes;
+                    db.events = parsed.events || db.events;
+                    db.notifications = parsed.notifications || db.notifications;
+                    db.leaderboard = parsed.leaderboard || db.leaderboard;
+                    console.log('Data loaded from localStorage');
+                    return true;
+                }
+            } catch (e) {
+                console.error('Error loading from localStorage:', e);
+            }
+            return false;
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to reset all data? This cannot be undone.')) {
+                localStorage.removeItem(DB_KEY);
+                location.reload();
+            }
+        }
+
+        // --- DATA STORE ---
+        const defaultDb = {
+            users: [
+                { id: 1, name: 'Alice Johnson', role: 'teacher', username: 't_alice', password: 'teach2024', classId: 1 },
+                { id: 2, name: 'Bob Smith', role: 'student', username: 's_bob', password: 'stu2024', classId: 1, xp: 150, level: 3, badges: ['gold', 'star'] },
+                { id: 3, name: 'Charlie Brown', role: 'student', username: 's_charlie', password: 'stu2024', classId: 2, xp: 80, level: 2, badges: ['silver'] },
+                { id: 4, name: 'David Wilson', role: 'parent', username: 'p_david', password: 'parent2024', classId: 1, childName: 'Bob Smith' },
+                { id: 5, name: 'Emma Davis', role: 'parent', username: 'p_emma', password: 'parent2024', classId: 2, childName: 'Charlie Brown' }
+            ],
+            classes: [
+                { 
+                    id: 1, 
+                    name: 'Mathematics 101', 
+                    subject: 'Algebra',
+                    pdfs: [
+                        { id: 1, name: 'Algebra Textbook', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' },
+                        { id: 2, name: 'Practice Workbook', url: 'https://www.africau.edu/images/default/sample.pdf' }
+                    ]
+                },
+                { 
+                    id: 2, 
+                    name: 'Science 10A', 
+                    subject: 'Physics',
+                    pdfs: [
+                        { id: 3, name: 'Physics Fundamentals', url: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' }
+                    ]
+                }
+            ],
+            messages: {
+                class: [
+                    { id: 1, classId: 1, userId: 1, text: "Welcome to Math class! Please review Chapter 1.", timestamp: Date.now() - 100000 },
+                    { id: 2, classId: 1, userId: 2, text: "Thank you, teacher.", timestamp: Date.now() - 50000 }
+                ],
+                parent: [
+                    { id: 1, userId: 4, text: "Hello parents! Looking forward to working together.", timestamp: Date.now() - 80000 },
+                    { id: 2, userId: 5, text: "Hi everyone! Excited for this year.", timestamp: Date.now() - 40000 }
+                ],
+                teacher: [
+                    { id: 1, classId: 1, parentId: 4, teacherId: 1, text: "Hi Ms. Johnson, I have a question about Bob's homework.", timestamp: Date.now() - 60000, sender: 'parent' },
+                    { id: 2, classId: 1, parentId: 4, teacherId: 1, text: "Of course! Feel free to ask anytime.", timestamp: Date.now() - 30000, sender: 'teacher' }
+                ]
+            },
+            homework: [
+                { 
+                    id: 1, 
+                    classId: 1, 
+                    teacherId: 1,
+                    title: 'Algebra Practice', 
+                    description: 'Complete exercises 1-10 on page 45',
+                    dueDate: '2024-02-15',
+                    subject: 'Mathematics',
+                    attachments: [],
+                    createdAt: Date.now() - 86400000
+                }
+            ],
+            quizzes: [
+                {
+                    id: 1,
+                    classId: 1,
+                    title: 'Daily Math Quiz - Week 1',
+                    timeLimit: 15,
+                    questions: [
+                        {
+                            type: 'multiple',
+                            question: 'What is 2 + 2?',
+                            options: ['3', '4', '5', '6'],
+                            correct: 1,
+                            difficulty: 'easy',
+                            xp: 10
+                        },
+                        {
+                            type: 'fill',
+                            question: 'The square root of 16 is ____',
+                            correct: '4',
+                            difficulty: 'medium',
+                            xp: 20
+                        }
+                    ],
+                    createdAt: Date.now() - 172800000,
+                    published: true
+                }
+            ],
+            events: [
+                {
+                    id: 1,
+                    title: 'Science Fair 2024',
+                    description: 'Annual science fair showcasing student projects',
+                    date: '2024-03-15',
+                    time: '09:00',
+                    location: 'School Gymnasium',
+                    image: null,
+                    createdBy: 0,
+                    createdAt: Date.now() - 1000000
+                }
+            ],
+            notifications: [
+                { id: 1, userId: 2, text: 'New homework assigned: Algebra Practice', type: 'homework', read: false, timestamp: Date.now() - 50000 },
+                { id: 2, userId: 2, text: 'You earned a Gold Badge!', type: 'badge', read: false, timestamp: Date.now() - 100000 }
+            ],
+            leaderboard: {
+                daily: [
+                    { userId: 2, xp: 50, badges: ['gold'] },
+                    { userId: 3, xp: 30, badges: ['silver'] }
+                ],
+                weekly: [
+                    { userId: 2, xp: 150, badges: ['gold', 'star'] },
+                    { userId: 3, xp: 80, badges: ['silver'] }
+                ],
+                monthly: [
+                    { userId: 2, xp: 450, badges: ['gold', 'star', 'effort'] },
+                    { userId: 3, xp: 200, badges: ['silver', 'improvement'] }
+                ],
+                semester: [
+                    { userId: 2, xp: 1200, badges: ['gold', 'star', 'effort'] },
+                    { userId: 3, xp: 600, badges: ['silver', 'improvement', 'bronze'] }
+                ]
+            },
+            currentUser: null
+        };
+
+        // Initialize db with defaults, then load from storage
+        let db = JSON.parse(JSON.stringify(defaultDb));
+        
+        // Try to load saved data immediately
+        loadFromLocalStorage();
+
+        let currentPdf = null;
+        let currentScale = 1.0;
+        let renderedPages = [];
+        let currentLeaderboardTab = 'weekly';
+        let questionCounter = 0;
+        let currentQuiz = null;
+        let quizTimer = null;
+
+        // --- AUTHENTICATION ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            if (u === '123123' && p === 'Khales321321') {
+                db.currentUser = { id: 0, name: 'School Manager', role: 'manager', username: u };
+                initApp();
+                return;
+            }
+
+            const user = db.users.find(user => user.username === u && user.password === p);
+            if (user) {
+                db.currentUser = user;
+                initApp();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            db.currentUser = null;
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('login-error').classList.add('hidden');
+        }
+
+        // --- APP INITIALIZATION ---
+        function initApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            
+            document.getElementById('sidebar-name').textContent = db.currentUser.name;
+            document.getElementById('user-initial').textContent = db.currentUser.name.charAt(0);
+            document.getElementById('sidebar-role').textContent = getRoleDisplayName(db.currentUser.role);
+            
+            // Hide all menus first
+            document.getElementById('manager-menu').classList.add('hidden');
+            document.getElementById('teacher-menu').classList.add('hidden');
+            document.getElementById('student-menu').classList.add('hidden');
+            document.getElementById('parent-menu').classList.add('hidden');
+            
+            // Show correct menu based on role
+            if (db.currentUser.role === 'manager') {
+                document.getElementById('manager-menu').classList.remove('hidden');
+                document.getElementById('create-event-btn').classList.remove('hidden');
+                switchView('dashboard');
+                updateStats();
+            } else if (db.currentUser.role === 'teacher') {
+                document.getElementById('teacher-menu').classList.remove('hidden');
+                document.getElementById('create-event-btn').classList.remove('hidden');
+                switchView('chat');
+                loadChat();
+            } else if (db.currentUser.role === 'student') {
+                document.getElementById('student-menu').classList.remove('hidden');
+                document.getElementById('create-event-btn').classList.add('hidden');
+                switchView('chat');
+                loadChat();
+            } else if (db.currentUser.role === 'parent') {
+                document.getElementById('parent-menu').classList.remove('hidden');
+                document.getElementById('create-event-btn').classList.add('hidden');
+                switchView('parent-chat');
+                loadParentChat();
+            }
+
+            updateNotifications();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-US', options);
+        }
+
+        function getRoleDisplayName(role) {
+            const roles = {
+                'manager': 'Administrator',
+                'teacher': 'Teacher',
+                'student': 'Student',
+                'parent': 'Parent'
+            };
+            return roles[role] || role;
+        }
+
+        // --- NAVIGATION ---
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            
+            // Handle assignment view variations
+            if (viewName === 'assignments') {
+                if (db.currentUser.role === 'teacher') {
+                    viewName = 'assignments-teacher';
+                    loadTeacherHomework();
+                } else {
+                    viewName = 'assignments-student';
+                    loadStudentHomework();
+                }
+            }
+            
+            const viewEl = document.getElementById(`view-${viewName}`);
+            if(viewEl) viewEl.classList.remove('hidden');
+            
+            const titles = {
+                'dashboard': 'Dashboard Overview',
+                'users': 'User Management',
+                'classes': 'Class Management',
+                'monitoring': 'Chat Surveillance',
+                'chat': 'Class Discussion',
+                'parent-chat': 'Parent Community',
+                'teacher-chat': 'Message Teachers',
+                'books': 'My Books',
+                'assignments-teacher': 'Homework Management',
+                'assignments-student': 'My Assignments',
+                'quiz-creator': 'Quiz Creator',
+                'take-quiz': 'Take Quiz',
+                'leaderboard': 'Student Leaderboard',
+                'events': 'School Events',
+                'class-info': 'Class Information'
+            };
+            document.getElementById('page-title').textContent = titles[viewName] || 'Dashboard';
+
+            // Load specific data
+            if (viewName === 'users') renderUsersTable();
+            if (viewName === 'classes') renderClasses();
+            if (viewName === 'monitoring') initMonitoring();
+            if (viewName === 'books') loadBooks();
+            if (viewName === 'quiz-creator') loadQuizList();
+            if (viewName === 'take-quiz') loadAvailableQuizzes();
+            if (viewName === 'leaderboard') loadLeaderboard();
+            if (viewName === 'events') loadEvents();
+            if (viewName === 'class-info') loadClassInfo();
+        }
+
+        // --- NOTIFICATIONS ---
+        function toggleNotifications() {
+            const panel = document.getElementById('notification-panel');
+            panel.classList.toggle('active');
+        }
+
+        function updateNotifications() {
+            const userNotifications = db.notifications.filter(n => n.userId === db.currentUser.id && !n.read);
+            const badge = document.getElementById('notification-badge');
+            const list = document.getElementById('notification-list');
+            
+            if (userNotifications.length > 0) {
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            
+            list.innerHTML = '';
+            const allNotifications = db.notifications.filter(n => n.userId === db.currentUser.id).sort((a,b) => b.timestamp - a.timestamp);
+            
+            if (allNotifications.length === 0) {
+                list.innerHTML = '<div class="text-center text-gray-500 py-8">No notifications</div>';
+                return;
+            }
+            
+            allNotifications.forEach(n => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-lg border ${n.read ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-200'}`;
+                div.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full ${n.type === 'badge' ? 'bg-yellow-100 text-yellow-600' : 'bg-blue-100 text-blue-600'} flex items-center justify-center">
+                            <i class="fas ${n.type === 'badge' ? 'fa-trophy' : 'fa-bell'} text-sm"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-800 ${n.read ? '' : 'font-semibold'}">${n.text}</p>
+                            <p class="text-xs text-gray-500 mt-1">${new Date(n.timestamp).toLocaleString()}</p>
+                        </div>
+                        ${!n.read ? '<div class="w-2 h-2 bg-blue-500 rounded-full mt-2"></div>' : ''}
+                    </div>
+                `;
+                div.onclick = () => markNotificationRead(n.id);
+                list.appendChild(div);
+            });
+        }
+
+        function markNotificationRead(id) {
+            const notif = db.notifications.find(n => n.id === id);
+            if (notif) {
+                notif.read = true;
+                saveToLocalStorage();
+                updateNotifications();
+            }
+        }
+
+        function markAllRead() {
+            db.notifications.filter(n => n.userId === db.currentUser.id).forEach(n => n.read = true);
+            saveToLocalStorage();
+            updateNotifications();
+        }
+
+        // --- MANAGER FUNCTIONS ---
+        function updateStats() {
+            document.getElementById('stat-students').textContent = db.users.filter(u => u.role === 'student').length;
+            document.getElementById('stat-teachers').textContent = db.users.filter(u => u.role === 'teacher').length;
+            document.getElementById('stat-parents').textContent = db.users.filter(u => u.role === 'parent').length;
+            document.getElementById('stat-classes').textContent = db.classes.length;
+            
+            const log = document.getElementById('activity-log');
+            log.innerHTML = '';
+            db.users.slice(-3).reverse().forEach(u => {
+                log.innerHTML += `
+                    <li class="flex items-center gap-3 text-sm">
+                        <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                        <span class="text-gray-600">New ${u.role} account created for</span>
+                        <span class="font-semibold text-gray-800">${u.name}</span>
+                    </li>
+                `;
+            });
+        }
+
+        function renderUsersTable(filter = 'all') {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+            
+            const filtered = db.users.filter(u => filter === 'all' || u.role === filter);
+
+            filtered.forEach(u => {
+                const cls = db.classes.find(c => c.id == u.classId);
+                const row = `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="p-4 flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-xs font-bold text-gray-600">
+                                ${u.name.charAt(0)}
+                            </div>
+                            <span class="font-medium text-gray-800">${u.name}</span>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded-full text-xs font-bold ${getRoleBadgeColor(u.role)} uppercase">
+                                ${u.role}
+                            </span>
+                        </td>
+                        <td class="p-4 font-mono text-sm text-gray-500">${u.username}</td>
+                        <td class="p-4 text-sm text-gray-600">${cls ? cls.name : '-'}</td>
+                        <td class="p-4 text-right">
+                            <button class="text-gray-400 hover:text-red-500 transition-colors" onclick="deleteUser(${u.id})">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function getRoleBadgeColor(role) {
+            const colors = {
+                'teacher': 'bg-purple-100 text-purple-700',
+                'student': 'bg-blue-100 text-blue-700',
+                'parent': 'bg-green-100 text-green-700'
+            };
+            return colors[role] || 'bg-gray-100 text-gray-700';
+        }
+
+        function filterUsers(type) {
+            renderUsersTable(type);
+        }
+
+        function deleteUser(id) {
+            if(confirm('Are you sure you want to delete this user?')) {
+                db.users = db.users.filter(u => u.id !== id);
+                saveToLocalStorage();
+                renderUsersTable();
+                updateStats();
+            }
+        }
+
+        function toggleParentFields() {
+            const role = document.getElementById('new-user-role').value;
+            const field = document.getElementById('parent-child-field');
+            if (role === 'parent') {
+                field.classList.remove('hidden');
+            } else {
+                field.classList.add('hidden');
+            }
+        }
+
+        function handleCreateUser(e) {
+            e.preventDefault();
+            const form = e.target;
+            const role = form.role.value;
+            const name = form.fullName.value;
+            const username = form.username.value;
+            const password = form.password.value;
+
+            if(db.users.find(u => u.username === username)) {
+                alert('Username already exists!');
+                return;
+            }
+
+            const newUser = {
+                id: Date.now(),
+                name: name,
+                role: role,
+                username: username,
+                password: password,
+                classId: parseInt(form.classId.value),
+                xp: 0,
+                level: 1,
+                badges: []
+            };
+
+            if (role === 'parent') {
+                newUser.childName = form.childName.value;
+            }
+
+            db.users.push(newUser);
+            saveToLocalStorage(); // Save after creating user
+            closeModal('create-user-modal');
+            form.reset();
+            
+            document.getElementById('success-message').textContent = `User ${name} created successfully!`;
+            openModal('success-modal');
+            
+            updateStats();
+            renderUsersTable();
+        }
+
+        function renderClasses() {
+            const grid = document.getElementById('classes-grid');
+            grid.innerHTML = '';
+            
+            db.classes.forEach(c => {
+                const studentCount = db.users.filter(u => u.classId === c.id && u.role === 'student').length;
+                const pdfCount = c.pdfs ? c.pdfs.length : 0;
+                const card = `
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow relative group">
+                        <div class="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button onclick="deleteClass(${c.id})" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-lg flex items-center justify-center text-xl mb-4">
+                            <i class="fas fa-chalkboard"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">${c.name}</h3>
+                        <p class="text-sm text-gray-500 mb-4">${c.subject}</p>
+                        <div class="flex items-center gap-4 text-sm text-gray-600 border-t border-gray-100 pt-4">
+                            <span><i class="fas fa-user-graduate mr-1"></i> ${studentCount} Students</span>
+                            <span><i class="fas fa-file-pdf mr-1 text-red-400"></i> ${pdfCount} Books</span>
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += card;
+            });
+        }
+
+        function handleCreateClass(e) {
+            e.preventDefault();
+            const form = e.target;
+            const pdfs = [];
+            
+            const pdf1File = form.pdf1.files[0];
+            if(pdf1File) {
+                pdfs.push({
+                    id: Date.now(),
+                    name: form.pdf1Name.value || pdf1File.name,
+                    url: URL.createObjectURL(pdf1File)
+                });
+            }
+
+            const pdf2File = form.pdf2.files[0];
+            if(pdf2File && form.pdf2Name.value) {
+                pdfs.push({
+                    id: Date.now() + 1,
+                    name: form.pdf2Name.value,
+                    url: URL.createObjectURL(pdf2File)
+                });
+            }
+
+            const newClass = {
+                id: Date.now(),
+                name: form.className.value,
+                subject: form.subject.value,
+                pdfs: pdfs
+            };
+            
+            db.classes.push(newClass);
+            saveToLocalStorage(); // Save after creating class
+            closeModal('create-class-modal');
+            form.reset();
+            
+            document.getElementById('success-message').textContent = `Class "${newClass.name}" created successfully!`;
+            openModal('success-modal');
+            
+            renderClasses();
+            updateStats();
+        }
+
+        function deleteClass(id) {
+            if(confirm('Delete this class? Users will be unassigned.')) {
+                db.classes = db.classes.filter(c => c.id !== id);
+                db.users.forEach(u => { if(u.classId === id) u.classId = null; });
+                saveToLocalStorage();
+                renderClasses();
+            }
+        }
+
+        // --- CLASS INFO ---
+        function loadClassInfo() {
+            const user = db.currentUser;
+            const userClass = db.classes.find(c => c.id === user.classId);
+            
+            if (!userClass) {
+                document.getElementById('class-info-content').innerHTML = '<p class="text-gray-500">No class assigned.</p>';
+                return;
+            }
+
+            const students = db.users.filter(u => u.classId === userClass.id && u.role === 'student');
+            const teachers = db.users.filter(u => u.classId === userClass.id && u.role === 'teacher');
+            const parents = db.users.filter(u => u.classId === userClass.id && u.role === 'parent');
+
+            document.getElementById('class-info-content').innerHTML = `
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-3xl">
+                        <i class="fas fa-chalkboard"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">${userClass.name}</h2>
+                        <p class="text-gray-600">${userClass.subject}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-4 mt-4">
+                    <div class="text-center p-3 bg-blue-50 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-600">${students.length}</div>
+                        <div class="text-sm text-gray-600">Students</div>
+                    </div>
+                    <div class="text-center p-3 bg-purple-50 rounded-lg">
+                        <div class="text-2xl font-bold text-purple-600">${teachers.length}</div>
+                        <div class="text-sm text-gray-600">Teachers</div>
+                    </div>
+                    <div class="text-center p-3 bg-green-50 rounded-lg">
+                        <div class="text-2xl font-bold text-green-600">${parents.length}</div>
+                        <div class="text-sm text-gray-600">Parents</div>
+                    </div>
+                </div>
+            `;
+
+            let membersHtml = '';
+            [...teachers, ...students, ...parents].forEach(member => {
+                membersHtml += `
+                    <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-purple-500 flex items-center justify-center text-white font-bold">
+                            ${member.name.charAt(0)}
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-medium text-gray-800">${member.name}</div>
+                            <div class="text-xs text-gray-500 capitalize">${member.role}</div>
+                        </div>
+                        ${member.role === 'student' ? `
+                            <div class="text-right">
+                                <div class="text-sm font-bold text-blue-600">Lvl ${member.level || 1}</div>
+                                <div class="text-xs text-gray-500">${member.xp || 0} XP</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            document.getElementById('class-members-list').innerHTML = membersHtml;
+
+            const homeworkCount = db.homework.filter(h => h.classId === userClass.id).length;
+            const quizCount = db.quizzes.filter(q => q.classId === userClass.id).length;
+            document.getElementById('class-stats').innerHTML = `
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">Total Homework</span>
+                    <span class="font-bold text-gray-800">${homeworkCount}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">Total Quizzes</span>
+                    <span class="font-bold text-gray-800">${quizCount}</span>
+                </div>
+                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                    <span class="text-gray-600">Books Available</span>
+                    <span class="font-bold text-gray-800">${userClass.pdfs?.length || 0}</span>
+                </div>
+            `;
+        }
+
+        // --- HOMEWORK SYSTEM ---
+        function loadTeacherHomework() {
+            const container = document.getElementById('teacher-homework-list');
+            const classHomework = db.homework.filter(h => h.classId === db.currentUser.classId);
+            
+            if (classHomework.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-8">No homework created yet.</div>';
+                return;
+            }
+
+            container.innerHTML = classHomework.map(hw => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-800">${hw.title}</h4>
+                            <p class="text-gray-600 mt-1">${hw.description}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold ${new Date(hw.dueDate) > new Date() ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                            Due: ${new Date(hw.dueDate).toLocaleDateString()}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-4 text-sm text-gray-500">
+                        <span><i class="fas fa-book mr-1"></i> ${hw.subject}</span>
+                        <span><i class="fas fa-paperclip mr-1"></i> ${hw.attachments?.length || 0} attachments</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadStudentHomework() {
+            const container = document.getElementById('student-homework-list');
+            const user = db.currentUser;
+            const classHomework = db.homework.filter(h => h.classId === user.classId);
+            
+            if (classHomework.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">No homework assigned yet.</div>';
+                return;
+            }
+
+            container.innerHTML = classHomework.map(hw => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                    <div class="flex justify-between items-start mb-3">
+                        <h4 class="font-bold text-gray-800">${hw.title}</h4>
+                        ${new Date(hw.dueDate) > new Date() ? 
+                            '<span class="px-2 py-1 rounded bg-green-100 text-green-700 text-xs">Active</span>' : 
+                            '<span class="px-2 py-1 rounded bg-red-100 text-red-700 text-xs">Overdue</span>'
+                        }
+                    </div>
+                    <p class="text-gray-600 text-sm mb-4">${hw.description}</p>
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-gray-500"><i class="fas fa-calendar mr-1"></i> Due: ${new Date(hw.dueDate).toLocaleDateString()}</span>
+                        ${hw.attachments?.length > 0 ? `<span class="text-blue-600"><i class="fas fa-paperclip"></i> ${hw.attachments.length} files</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleCreateHomework(e) {
+            e.preventDefault();
+            const form = e.target;
+            
+            const files = form.attachments.files;
+            const attachments = [];
+            for (let file of files) {
+                attachments.push({
+                    name: file.name,
+                    type: file.type,
+                    url: URL.createObjectURL(file)
+                });
+            }
+
+            const newHomework = {
+                id: Date.now(),
+                classId: db.currentUser.classId,
+                teacherId: db.currentUser.id,
+                title: form.title.value,
+                description: form.description.value,
+                dueDate: form.dueDate.value,
+                subject: form.subject.value,
+                attachments: attachments,
+                createdAt: Date.now()
+            };
+
+            db.homework.push(newHomework);
+            
+            // Notify students and parents
+            const students = db.users.filter(u => u.classId === db.currentUser.classId && u.role === 'student');
+            const parents = db.users.filter(u => u.classId === db.currentUser.classId && u.role === 'parent');
+            
+            [...students, ...parents].forEach(user => {
+                db.notifications.push({
+                    id: Date.now() + user.id,
+                    userId: user.id,
+                    text: `New homework: ${newHomework.title}`,
+                    type: 'homework',
+                    read: false,
+                    timestamp: Date.now()
+                });
+            });
+
+            saveToLocalStorage(); // Save after creating homework
+            closeModal('create-homework-modal');
+            form.reset();
+            
+            document.getElementById('success-message').textContent = 'Homework published successfully!';
+            openModal('success-modal');
+            
+            if (db.currentUser.role === 'teacher') {
+                loadTeacherHomework();
+            }
+        }
+
+        // --- QUIZ SYSTEM ---
+        function loadQuizList() {
+            const container = document.getElementById('quiz-list');
+            const classQuizzes = db.quizzes.filter(q => q.classId === db.currentUser.classId);
+            
+            if (classQuizzes.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-8">No quizzes created yet.</div>';
+                return;
+            }
+
+            container.innerHTML = classQuizzes.map(quiz => `
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h4 class="font-bold text-lg text-gray-800">${quiz.title}</h4>
+                            <p class="text-gray-600 text-sm mt-1">${quiz.questions.length} questions • ${quiz.timeLimit} minutes</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="toggleQuizPublish(${quiz.id})" class="px-3 py-1 rounded text-sm ${quiz.published ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">
+                                ${quiz.published ? '<i class="fas fa-eye"></i> Published' : '<i class="fas fa-eye-slash"></i> Draft'}
+                            </button>
+                            <button onclick="deleteQuiz(${quiz.id})" class="text-red-400 hover:text-red-600">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        ${quiz.questions.map((q, i) => `
+                            <span class="px-2 py-1 rounded text-xs ${q.difficulty === 'easy' ? 'bg-green-100 text-green-700' : q.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'}">
+                                Q${i+1}: ${q.xp}XP
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleQuizPublish(quizId) {
+            const quiz = db.quizzes.find(q => q.id === quizId);
+            if (quiz) {
+                quiz.published = !quiz.published;
+                saveToLocalStorage();
+                loadQuizList();
+                
+                if (quiz.published) {
+                    // Notify students
+                    const students = db.users.filter(u => u.classId === quiz.classId && u.role === 'student');
+                    students.forEach(student => {
+                        db.notifications.push({
+                            id: Date.now() + student.id,
+                            userId: student.id,
+                            text: `New quiz available: ${quiz.title}`,
+                            type: 'quiz',
+                            read: false,
+                            timestamp: Date.now()
+                        });
+                    });
+                    saveToLocalStorage();
+                }
+            }
+        }
+
+        // --- STUDENT QUIZ TAKING ---
+        function loadAvailableQuizzes() {
+            const container = document.getElementById('quiz-container');
+            const user = db.currentUser;
+            
+            // Get published quizzes for student's class that haven't been taken
+            const availableQuizzes = db.quizzes.filter(q => 
+                q.classId === user.classId && 
+                q.published === true
+            );
+
+            if (availableQuizzes.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="inline-block p-6 rounded-full bg-gray-100 mb-4">
+                            <i class="fas fa-clipboard-check text-4xl text-gray-400"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-700 mb-2">No Quizzes Available</h3>
+                        <p class="text-gray-500">Check back later for new quizzes!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Available Quizzes</h3>
+                    <p class="text-gray-600">Select a quiz to start. Complete them to earn XP and badges!</p>
+                </div>
+                <div class="space-y-4" id="available-quizzes-list">
+                    ${availableQuizzes.map(quiz => `
+                        <div class="quiz-card bg-white p-6 rounded-xl border border-gray-200 cursor-pointer" onclick="startQuiz(${quiz.id})">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="font-bold text-lg text-gray-800 mb-1">${quiz.title}</h4>
+                                    <p class="text-gray-600 text-sm">${quiz.questions.length} questions • ${quiz.timeLimit} minutes</p>
+                                    <div class="flex gap-2 mt-3">
+                                        <span class="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs">
+                                            <i class="fas fa-star mr-1"></i>Up to ${quiz.questions.reduce((sum, q) => sum + q.xp, 0)} XP
+                                        </span>
+                                        <span class="px-2 py-1 rounded bg-purple-100 text-purple-700 text-xs">
+                                            <i class="fas fa-clock mr-1"></i>${quiz.timeLimit} min
+                                        </span>
+                                    </div>
+                                </div>
+                                <button class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                                    Start Quiz
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function startQuiz(quizId) {
+            const quiz = db.quizzes.find(q => q.id === quizId);
+            if (!quiz) return;
+
+            currentQuiz = {
+                ...quiz,
+                currentQuestion: 0,
+                answers: [],
+                score: 0,
+                totalXp: 0,
+                startTime: Date.now()
+            };
+
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = `
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">${quiz.title}</h3>
+                        <div class="quiz-timer text-red-600 bg-red-50 px-4 py-2 rounded-lg">
+                            <i class="fas fa-clock mr-2"></i><span id="quiz-timer">${quiz.timeLimit}:00</span>
+                        </div>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="bg-blue-600 h-2 rounded-full transition-all" style="width: 0%" id="quiz-progress"></div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Question <span id="current-q-num">1</span> of ${quiz.questions.length}</p>
+                </div>
+                <div id="quiz-question-container">
+                    <!-- Question rendered here -->
+                </div>
+            `;
+
+            startQuizTimer(quiz.timeLimit);
+            renderQuestion();
+        }
+
+        function startQuizTimer(minutes) {
+            let timeLeft = minutes * 60;
+            const timerEl = document.getElementById('quiz-timer');
+            
+            quizTimer = setInterval(() => {
+                timeLeft--;
+                const mins = Math.floor(timeLeft / 60);
+                const secs = timeLeft % 60;
+                timerEl.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(quizTimer);
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function renderQuestion() {
+            const q = currentQuiz.questions[currentQuiz.currentQuestion];
+            const container = document.getElementById('quiz-question-container');
+            
+            document.getElementById('current-q-num').textContent = currentQuiz.currentQuestion + 1;
+            document.getElementById('quiz-progress').style.width = 
+                `${((currentQuiz.currentQuestion) / currentQuiz.questions.length) * 100}%`;
+
+            let html = `
+                <div class="mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold mb-3 ${
+                        q.difficulty === 'easy' ? 'bg-green-100 text-green-700' : 
+                        q.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-700' : 
+                        'bg-red-100 text-red-700'
+                    }">${q.difficulty.toUpperCase()} • ${q.xp} XP</span>
+                    <h4 class="text-lg font-semibold text-gray-800 mb-4">${q.question}</h4>
+                </div>
+            `;
+
+            if (q.type === 'multiple') {
+                html += `<div class="space-y-3">`;
+                q.options.forEach((opt, idx) => {
+                    html += `
+                        <button onclick="selectAnswer(${idx})" class="quiz-option w-full text-left p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 transition-all" data-idx="${idx}">
+                            <span class="font-semibold text-gray-600 mr-3">${String.fromCharCode(65 + idx)}.</span>
+                            ${opt}
+                        </button>
+                    `;
+                });
+                html += `</div>`;
+            } else {
+                html += `
+                    <input type="text" id="fill-answer" class="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-lg focus:border-blue-500 outline-none" placeholder="Type your answer...">
+                `;
+            }
+
+            html += `
+                <div class="mt-6 flex justify-between">
+                    ${currentQuiz.currentQuestion > 0 ? 
+                        `<button onclick="prevQuestion()" class="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">Previous</button>` : 
+                        '<div></div>'
+                    }
+                    <button onclick="nextQuestion()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        ${currentQuiz.currentQuestion === currentQuiz.questions.length - 1 ? 'Finish' : 'Next'}
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function selectAnswer(idx) {
+            document.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.classList.remove('selected', 'border-blue-500', 'bg-blue-50');
+                btn.classList.add('border-gray-200');
+            });
+            const selected = document.querySelector(`[data-idx="${idx}"]`);
+            selected.classList.add('selected', 'border-blue-500', 'bg-blue-50');
+            selected.classList.remove('border-gray-200');
+            currentQuiz.answers[currentQuiz.currentQuestion] = idx;
+        }
+
+        function nextQuestion() {
+            const q = currentQuiz.questions[currentQuiz.currentQuestion];
+            
+            // Save answer
+            if (q.type === 'multiple') {
+                if (currentQuiz.answers[currentQuiz.currentQuestion] === undefined) {
+                    alert('Please select an answer');
+                    return;
+                }
+            } else {
+                const fillAnswer = document.getElementById('fill-answer').value.trim();
+                if (!fillAnswer) {
+                    alert('Please type your answer');
+                    return;
+                }
+                currentQuiz.answers[currentQuiz.currentQuestion] = fillAnswer;
+            }
+
+            // Check answer and award XP
+            const answer = currentQuiz.answers[currentQuiz.currentQuestion];
+            let correct = false;
+            if (q.type === 'multiple') {
+                correct = answer === q.correct;
+            } else {
+                correct = answer.toLowerCase() === q.correct.toLowerCase();
+            }
+            
+            if (correct) {
+                currentQuiz.totalXp += q.xp;
+            }
+
+            if (currentQuiz.currentQuestion < currentQuiz.questions.length - 1) {
+                currentQuiz.currentQuestion++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuiz.currentQuestion > 0) {
+                currentQuiz.currentQuestion--;
+                renderQuestion();
+            }
+        }
+
+        function finishQuiz() {
+            clearInterval(quizTimer);
+            
+            const container = document.getElementById('quiz-container');
+            const percentage = Math.round((currentQuiz.totalXp / currentQuiz.questions.reduce((sum, q) => sum + q.xp, 0)) * 100);
+            
+            // Award XP to user
+            const user = db.users.find(u => u.id === db.currentUser.id);
+            if (user) {
+                user.xp = (user.xp || 0) + currentQuiz.totalXp;
+                user.level = Math.floor((user.xp / 100)) + 1;
+                
+                // Add notification
+                db.notifications.push({
+                    id: Date.now(),
+                    userId: user.id,
+                    text: `Quiz completed! You earned ${currentQuiz.totalXp} XP`,
+                    type: 'badge',
+                    read: false,
+                    timestamp: Date.now()
+                });
+                
+                saveToLocalStorage();
+            }
+
+            container.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="inline-block p-6 rounded-full ${percentage >= 70 ? 'bg-green-100' : percentage >= 40 ? 'bg-yellow-100' : 'bg-red-100'} mb-4">
+                        <i class="fas ${percentage >= 70 ? 'fa-trophy' : percentage >= 40 ? 'fa-check' : 'fa-times'} text-4xl ${percentage >= 70 ? 'text-green-600' : percentage >= 40 ? 'text-yellow-600' : 'text-red-600'}"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Quiz Completed!</h3>
+                    <p class="text-gray-600 mb-6">You scored ${percentage}%</p>
+                    
+                    <div class="bg-blue-50 rounded-xl p-6 mb-6">
+                        <div class="text-3xl font-bold text-blue-600 mb-1">+${currentQuiz.totalXp} XP</div>
+                        <p class="text-blue-600 text-sm">Earned from this quiz</p>
+                    </div>
+
+                    <button onclick="switchView('take-quiz')" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors">
+                        Back to Quizzes
+                    </button>
+                </div>
+            `;
+            
+            updateNotifications();
+        }
+
+        function addQuestionField() {
+            questionCounter++;
+            const container = document.getElementById('questions-container');
+            const div = document.createElement('div');
+            div.className = 'border border-gray-200 rounded-lg p-4 space-y-3';
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <h5 class="font-semibold text-gray-700">Question ${questionCounter}</h5>
+                    <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-red-400 hover:text-red-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div>
+                    <input type="text" name="question_${questionCounter}" required placeholder="Question text" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <select name="type_${questionCounter}" onchange="toggleQuestionOptions(${questionCounter})" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="multiple">Multiple Choice</option>
+                        <option value="fill">Fill in Blank</option>
+                    </select>
+                    <select name="difficulty_${questionCounter}" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="easy">Easy (10 XP)</option>
+                        <option value="medium">Medium (20 XP)</option>
+                        <option value="hard">Hard (30 XP)</option>
+                    </select>
+                </div>
+                <div id="options_${questionCounter}" class="space-y-2">
+                    <input type="text" name="opt_${questionCounter}_1" placeholder="Option 1" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                    <input type="text" name="opt_${questionCounter}_2" placeholder="Option 2" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                    <input type="text" name="opt_${questionCounter}_3" placeholder="Option 3" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                    <input type="text" name="opt_${questionCounter}_4" placeholder="Option 4" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                    <input type="number" name="correct_${questionCounter}" placeholder="Correct option number (1-4)" min="1" max="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+                <div id="fill_answer_${questionCounter}" class="hidden">
+                    <input type="text" name="fill_${questionCounter}" placeholder="Correct answer" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function toggleQuestionOptions(id) {
+            const type = document.querySelector(`select[name="type_${id}"]`).value;
+            const optionsDiv = document.getElementById(`options_${id}`);
+            const fillDiv = document.getElementById(`fill_answer_${id}`);
+            
+            if (type === 'multiple') {
+                optionsDiv.classList.remove('hidden');
+                fillDiv.classList.add('hidden');
+            } else {
+                optionsDiv.classList.add('hidden');
+                fillDiv.classList.remove('hidden');
+            }
+        }
+
+        function handleCreateQuiz(e) {
+            e.preventDefault();
+            const form = e.target;
+            const questions = [];
+            
+            for (let i = 1; i <= questionCounter; i++) {
+                const questionText = form[`question_${i}`]?.value;
+                if (!questionText) continue;
+                
+                const type = form[`type_${i}`].value;
+                const difficulty = form[`difficulty_${i}`].value;
+                const xp = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 20 : 30;
+                
+                if (type === 'multiple') {
+                    questions.push({
+                        type: 'multiple',
+                        question: questionText,
+                        options: [
+                            form[`opt_${i}_1`].value,
+                            form[`opt_${i}_2`].value,
+                            form[`opt_${i}_3`].value,
+                            form[`opt_${i}_4`].value
+                        ],
+                        correct: parseInt(form[`correct_${i}`].value) - 1,
+                        difficulty,
+                        xp
+                    });
+                } else {
+                    questions.push({
+                        type: 'fill',
+                        question: questionText,
+                        correct: form[`fill_${i}`].value,
+                        difficulty,
+                        xp
+                    });
+                }
+            }
+
+            const newQuiz = {
+                id: Date.now(),
+                classId: parseInt(form.classId.value),
+                title: form.title.value,
+                timeLimit: parseInt(form.timeLimit.value),
+                questions,
+                createdAt: Date.now(),
+                published: false // Start as draft
+            };
+
+            db.quizzes.push(newQuiz);
+            questionCounter = 0;
+            saveToLocalStorage(); // Save after creating quiz
+            closeModal('create-quiz-modal');
+            form.reset();
+            document.getElementById('questions-container').innerHTML = '';
+            
+            document.getElementById('success-message').textContent = 'Quiz created successfully! Publish it to make it visible to students.';
+            openModal('success-modal');
+            loadQuizList();
+        }
+
+        function deleteQuiz(id) {
+            if (confirm('Delete this quiz?')) {
+                db.quizzes = db.quizzes.filter(q => q.id !== id);
+                saveToLocalStorage();
+                loadQuizList();
+            }
+        }
+
+        // --- LEADERBOARD ---
+        function switchLeaderboardTab(tab) {
+            currentLeaderboardTab = tab;
+            document.querySelectorAll('.leaderboard-tab').forEach(t => {
+                t.classList.remove('active');
+            });
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            loadLeaderboard();
+        }
+
+        function loadLeaderboard() {
+            const data = db.leaderboard[currentLeaderboardTab] || [];
+            const container = document.getElementById('leaderboard-content');
+            
+            // Sort by XP
+            const sorted = [...data].sort((a, b) => b.xp - a.xp);
+            
+            container.innerHTML = sorted.map((entry, index) => {
+                const user = db.users.find(u => u.id === entry.userId);
+                if (!user) return '';
+                
+                const rank = index + 1;
+                let rankBadge = '';
+                if (rank === 1) rankBadge = '<i class="fas fa-crown text-yellow-500 text-xl"></i>';
+                else if (rank === 2) rankBadge = '<i class="fas fa-medal text-gray-400 text-lg"></i>';
+                else if (rank === 3) rankBadge = '<i class="fas fa-medal text-orange-600 text-lg"></i>';
+                else rankBadge = `<span class="text-gray-500 font-bold">#${rank}</span>`;
+                
+                return `
+                    <div class="p-4 hover:bg-gray-50 transition-colors">
+                        <div class="grid grid-cols-12 gap-4 items-center">
+                            <div class="col-span-1 text-center">${rankBadge}</div>
+                            <div class="col-span-3 flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-purple-500 flex items-center justify-center text-white font-bold">
+                                    ${user.name.charAt(0)}
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-800">${user.name}</div>
+                                    <div class="text-xs text-gray-500">Level ${user.level || 1}</div>
+                                </div>
+                            </div>
+                            <div class="col-span-2 text-center">
+                                <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold">
+                                    ${user.level || 1}
+                                </div>
+                            </div>
+                            <div class="col-span-2 text-center">
+                                <div class="font-bold text-gray-800">${entry.xp} XP</div>
+                                <div class="progress-bar w-full mt-1">
+                                    <div class="progress-fill" style="width: ${Math.min((entry.xp % 100), 100)}%"></div>
+                                </div>
+                            </div>
+                            <div class="col-span-2 text-center">
+                                <div class="flex justify-center gap-1">
+                                    ${(entry.badges || []).map(b => `<span class="text-lg">${getBadgeEmoji(b)}</span>`).join('')}
+                                </div>
+                            </div>
+                            <div class="col-span-2 text-center">
+                                ${db.currentUser.role === 'teacher' ? `
+                                    <button onclick="openRateModal(${user.id}, '${user.name}')" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                                        <i class="fas fa-star mr-1"></i>Rate
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getBadgeEmoji(badge) {
+            const emojis = {
+                'gold': '🏆',
+                'silver': '🥈',
+                'bronze': '🥉',
+                'star': '⭐',
+                'effort': '💪',
+                'improvement': '📈'
+            };
+            return emojis[badge] || '🏅';
+        }
+
+        function openRateModal(studentId, studentName) {
+            document.getElementById('rate-student-id').value = studentId;
+            document.getElementById('rate-student-name').value = studentName;
+            openModal('rate-student-modal');
+        }
+
+        function handleRateStudent(e) {
+            e.preventDefault();
+            const form = e.target;
+            const studentId = parseInt(form.studentId.value);
+            const student = db.users.find(u => u.id === studentId);
+            
+            if (student) {
+                const points = parseInt(form.points.value);
+                student.xp = (student.xp || 0) + points;
+                student.level = Math.floor((student.xp / 100)) + 1;
+                
+                if (!student.badges) student.badges = [];
+                student.badges.push(form.badge.value);
+                
+                // Add notification
+                db.notifications.push({
+                    id: Date.now(),
+                    userId: studentId,
+                    text: `You earned a ${form.badge.value} badge! +${points} XP`,
+                    type: 'badge',
+                    read: false,
+                    timestamp: Date.now()
+                });
+                
+                saveToLocalStorage(); // Save after rating
+                closeModal('rate-student-modal');
+                document.getElementById('success-message').textContent = 'Badge awarded successfully!';
+                openModal('success-modal');
+                loadLeaderboard();
+            }
+        }
+
+        // --- EVENTS ---
+        function loadEvents() {
+            const container = document.getElementById('events-list');
+            const sortedEvents = [...db.events].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            container.innerHTML = sortedEvents.map(event => `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
+                    <div class="h-40 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        ${event.image ? `<img src="${event.image}" class="w-full h-full object-cover">` : '<i class="fas fa-calendar-alt text-6xl text-white opacity-50"></i>'}
+                    </div>
+                    <div class="p-6">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="px-2 py-1 rounded bg-blue-100 text-blue-700 text-xs font-semibold">
+                                ${new Date(event.date).toLocaleDateString()}
+                            </span>
+                            ${event.time ? `<span class="px-2 py-1 rounded bg-gray-100 text-gray-700 text-xs"><i class="fas fa-clock mr-1"></i>${event.time}</span>` : ''}
+                        </div>
+                        <h4 class="font-bold text-lg text-gray-800 mb-2">${event.title}</h4>
+                        <p class="text-gray-600 text-sm mb-4">${event.description}</p>
+                        ${event.location ? `
+                            <div class="flex items-center text-sm text-gray-500">
+                                <i class="fas fa-map-marker-alt mr-2 text-red-500"></i>
+                                ${event.location}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleCreateEvent(e) {
+            e.preventDefault();
+            const form = e.target;
+            
+            let imageUrl = null;
+            const imageFile = form.eventImage.files[0];
+            if (imageFile) {
+                imageUrl = URL.createObjectURL(imageFile);
+            }
+
+            const newEvent = {
+                id: Date.now(),
+                title: form.title.value,
+                description: form.description.value,
+                date: form.eventDate.value,
+                time: form.eventTime.value,
+                location: form.location.value,
+                image: imageUrl,
+                createdBy: db.currentUser.id,
+                createdAt: Date.now()
+            };
+
+            db.events.push(newEvent);
+            
+            // Notify all users
+            db.users.forEach(user => {
+                db.notifications.push({
+                    id: Date.now() + user.id,
+                    userId: user.id,
+                    text: `New event: ${newEvent.title}`,
+                    type: 'event',
+                    read: false,
+                    timestamp: Date.now()
+                });
+            });
+
+            saveToLocalStorage(); // Save after creating event
+            closeModal('create-event-modal');
+            form.reset();
+            
+            document.getElementById('success-message').textContent = 'Event published successfully!';
+            openModal('success-modal');
+            loadEvents();
+        }
+
+        // --- CHAT SYSTEMS ---
+        function loadChat() {
+            const user = db.currentUser;
+            const cls = db.classes.find(c => c.id === user.classId);
+            
+            if (!cls) {
+                document.getElementById('chat-class-name').textContent = "No Class Assigned";
+                return;
+            }
+
+            document.getElementById('chat-class-name').textContent = cls.name;
+            const count = db.users.filter(u => u.classId === cls.id).length;
+            document.getElementById('chat-participants').textContent = `${count} participants`;
+
+            renderMessages('class', cls.id);
+        }
+
+        function loadParentChat() {
+            const parents = db.users.filter(u => u.role === 'parent');
+            document.getElementById('parent-chat-participants').textContent = `${parents.length} parents online`;
+            renderMessages('parent', null);
+        }
+
+        function renderMessages(type, classId) {
+            let messages;
+            let containerId;
+            
+            if (type === 'class') {
+                messages = db.messages.class.filter(m => m.classId === classId);
+                containerId = 'chat-messages';
+            } else if (type === 'parent') {
+                messages = db.messages.parent;
+                containerId = 'parent-chat-messages';
+            } else if (type === 'teacher') {
+                messages = db.messages.teacher.filter(m => m.parentId === db.currentUser.id || m.teacherId === db.currentUser.classId);
+                containerId = 'teacher-chat-messages';
+            }
+            
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            messages.sort((a, b) => a.timestamp - b.timestamp).forEach(m => {
+                const sender = db.users.find(u => u.id === m.userId) || { name: 'Unknown' };
+                const isMe = m.userId === db.currentUser.id;
+                
+                const html = `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-4">
+                        <div class="flex items-end gap-2 max-w-[80%]">
+                            ${!isMe ? `<div class="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs font-bold">${sender.name.charAt(0)}</div>` : ''}
+                            <div class="${isMe ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-800'} px-4 py-2 rounded-2xl shadow-sm text-sm max-w-md">
+                                <p class="font-semibold text-xs mb-1 ${isMe ? 'text-blue-200' : 'text-gray-500'}">${sender.name}</p>
+                                <p>${m.text}</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-gray-400 mt-1 mx-1">${new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+            
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage(e, type) {
+            e.preventDefault();
+            const inputId = type === 'class' ? 'message-input' : type === 'parent' ? 'parent-message-input' : 'teacher-message-input';
+            const input = document.getElementById(inputId);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const newMsg = {
+                id: Date.now(),
+                userId: db.currentUser.id,
+                text: text,
+                timestamp: Date.now()
+            };
+
+            if (type === 'class') {
+                newMsg.classId = db.currentUser.classId;
+                db.messages.class.push(newMsg);
+                renderMessages('class', db.currentUser.classId);
+            } else if (type === 'parent') {
+                db.messages.parent.push(newMsg);
+                renderMessages('parent', null);
+            } else if (type === 'teacher') {
+                newMsg.classId = db.currentUser.classId;
+                newMsg.parentId = db.currentUser.id;
+                newMsg.teacherId = db.currentUser.classId;
+                newMsg.sender = 'parent';
+                db.messages.teacher.push(newMsg);
+                renderMessages('teacher', null);
+            }
+
+            saveToLocalStorage(); // Save after sending message
+            input.value = '';
+        }
+
+        // --- MONITORING ---
+        function initMonitoring() {
+            const list = document.getElementById('monitor-class-list');
+            list.innerHTML = '';
+            
+            db.classes.forEach(c => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border border-gray-200 p-3 rounded-lg text-left hover:border-blue-500 transition-colors";
+                btn.innerHTML = `<div class="font-bold text-gray-800">${c.name}</div><div class="text-xs text-gray-500">Class Chat</div>`;
+                btn.onclick = () => startMonitoring('class', c.id);
+                list.appendChild(btn);
+            });
+
+            document.getElementById('monitor-log').innerHTML = '<div class="text-gray-500 italic">Select a chat to view...</div>';
+        }
+
+        function switchMonitorTab(tab) {
+            document.getElementById('monitor-class-btn').className = tab === 'class' ? 'px-3 py-1 rounded bg-blue-600 text-white text-sm' : 'px-3 py-1 rounded bg-gray-200 text-gray-700 text-sm';
+            document.getElementById('monitor-parent-btn').className = tab === 'parent' ? 'px-3 py-1 rounded bg-blue-600 text-white text-sm' : 'px-3 py-1 rounded bg-gray-200 text-gray-700 text-sm';
+            
+            const list = document.getElementById('monitor-class-list');
+            list.innerHTML = '';
+            
+            if (tab === 'class') {
+                db.classes.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.className = "bg-white border border-gray-200 p-3 rounded-lg text-left hover:border-blue-500 transition-colors";
+                    btn.innerHTML = `<div class="font-bold text-gray-800">${c.name}</div><div class="text-xs text-gray-500">Class Chat</div>`;
+                    btn.onclick = () => startMonitoring('class', c.id);
+                    list.appendChild(btn);
+                });
+            } else {
+                const btn = document.createElement('button');
+                btn.className = "bg-white border border-gray-200 p-3 rounded-lg text-left hover:border-blue-500 transition-colors";
+                btn.innerHTML = `<div class="font-bold text-gray-800">Parent Community</div><div class="text-xs text-gray-500">All Parents</div>`;
+                btn.onclick = () => startMonitoring('parent', null);
+                list.appendChild(btn);
+            }
+        }
+
+        function startMonitoring(type, id) {
+            const log = document.getElementById('monitor-log');
+            log.innerHTML = '';
+            
+            let messages;
+            if (type === 'class') {
+                messages = db.messages.class.filter(m => m.classId === id);
+            } else {
+                messages = db.messages.parent;
+            }
+
+            if(messages.length === 0) {
+                log.innerHTML = '<div class="text-gray-500 italic">No messages yet.</div>';
+                return;
+            }
+
+            messages.forEach(m => {
+                const sender = db.users.find(u => u.id === m.userId);
+                log.innerHTML += `<div class="mb-2 border-b border-gray-800 pb-1"><span class="text-blue-400 font-bold">${sender ? sender.name : 'Unknown'}:</span> <span class="text-gray-300">${m.text}</span> <span class="text-gray-600 text-xs float-right">${new Date(m.timestamp).toLocaleTimeString()}</span></div>`;
+            });
+        }
+
+        // --- BOOKS & PDF ---
+        function loadBooks() {
+            const container = document.getElementById('books-container');
+            container.innerHTML = '';
+            
+            const user = db.currentUser;
+            const userClass = db.classes.find(c => c.id === user.classId);
+            
+            if(!userClass || !userClass.pdfs || userClass.pdfs.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <div class="inline-block p-6 rounded-full bg-gray-100 mb-4">
+                            <i class="fas fa-book-open text-4xl text-gray-400"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-700">No Books Available</h3>
+                    </div>
+                `;
+                return;
+            }
+
+            userClass.pdfs.forEach((pdf, index) => {
+                const card = `
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow">
+                        <div class="h-40 bg-gradient-to-br from-red-500 to-pink-600 flex items-center justify-center relative">
+                            <i class="fas fa-file-pdf text-6xl text-white opacity-80"></i>
+                        </div>
+                        <div class="p-6">
+                            <span class="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">Book ${index + 1}</span>
+                            <h3 class="font-bold text-lg text-gray-800 mt-2 mb-2">${pdf.name}</h3>
+                            <button onclick="openPdfPreview('${pdf.url}', '${pdf.name}')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg">
+                                <i class="fas fa-eye mr-2"></i> Preview Book
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += card;
+            });
+        }
+
+        async function openPdfPreview(pdfUrl, pdfName) {
+            document.getElementById('pdf-title').textContent = pdfName;
+            document.getElementById('pdf-preview-modal').classList.remove('hidden');
+            document.getElementById('pdf-loading').style.display = 'flex';
+            document.getElementById('pdf-pages').innerHTML = '';
+            
+            currentScale = 1.0;
+            
+            try {
+                const loadingTask = pdfjsLib.getDocument(pdfUrl);
+                currentPdf = await loadingTask.promise;
+                
+                document.getElementById('pdf-page-count').textContent = `${currentPdf.numPages} pages`;
+                document.getElementById('pdf-loading').style.display = 'none';
+                
+                for (let pageNum = 1; pageNum <= currentPdf.numPages; pageNum++) {
+                    await renderPdfPage(pageNum);
+                }
+            } catch (error) {
+                document.getElementById('pdf-loading').innerHTML = '<i class="fas fa-exclamation-circle mr-3"></i> Error loading PDF';
+            }
+        }
+
+        async function renderPdfPage(pageNum) {
+            const page = await currentPdf.getPage(pageNum);
+            const viewport = page.getViewport({ scale: currentScale });
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+            
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'pdf-page';
+            pageDiv.style.width = viewport.width + 'px';
+            pageDiv.style.height = viewport.height + 'px';
+            pageDiv.appendChild(canvas);
+            
+            const pageIndicator = document.createElement('div');
+            pageIndicator.className = 'absolute bottom-2 right-4 text-gray-400 text-sm';
+            pageIndicator.textContent = `Page ${pageNum} of ${currentPdf.numPages}`;
+            pageDiv.style.position = 'relative';
+            pageDiv.appendChild(pageIndicator);
+            
+            document.getElementById('pdf-pages').appendChild(pageDiv);
+            
+            await page.render({ canvasContext: context, viewport: viewport }).promise;
+        }
+
+        async function zoomIn() {
+            if (!currentPdf) return;
+            currentScale += 0.25;
+            document.getElementById('zoom-level').textContent = Math.round(currentScale * 100) + '%';
+            await reRenderPdf();
+        }
+
+        async function zoomOut() {
+            if (!currentPdf || currentScale <= 0.25) return;
+            currentScale -= 0.25;
+            document.getElementById('zoom-level').textContent = Math.round(currentScale * 100) + '%';
+            await reRenderPdf();
+        }
+
+        async function reRenderPdf() {
+            document.getElementById('pdf-pages').innerHTML = '';
+            for (let pageNum = 1; pageNum <= currentPdf.numPages; pageNum++) {
+                await renderPdfPage(pageNum);
+            }
+        }
+
+        function closePdfPreview() {
+            document.getElementById('pdf-preview-modal').classList.add('hidden');
+            document.getElementById('pdf-pages').innerHTML = '';
+            currentPdf = null;
+            currentScale = 1.0;
+        }
+
+        // --- UTILS ---
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            
+            if(id === 'create-user-modal') {
+                const select = document.getElementById('new-user-class');
+                select.innerHTML = '';
+                db.classes.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                });
+            }
+            
+            if(id === 'create-quiz-modal') {
+                const select = document.getElementById('quiz-class-select');
+                select.innerHTML = '';
+                db.classes.forEach(c => {
+                    select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+                });
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            if (event.target.classList.contains('fixed')) {
+                event.target.classList.add('hidden');
+            }
+        }
+
+        // Auto-save periodically (every 30 seconds)
+        setInterval(() => {
+            if (db.currentUser) {
+                saveToLocalStorage();
+            }
+        }, 30000);
+
+        // Save before page unload
+        window.addEventListener('beforeunload', () => {
+            if (db.currentUser) {
+                saveToLocalStorage();
+            }
+        });
+    </script>
+</body>
+</html>
